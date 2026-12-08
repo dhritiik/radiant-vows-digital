@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You're invited ✨ Yours Truly</title>
+<meta name="robots" content="noindex">
+<meta property="og:title" content="You're invited ✨">
+<meta property="og:description" content="A little scrapbook made just for you, from Yours Truly 💌">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;600&family=Playfair+Display:wght@400;600&display=swap" rel="stylesheet">
+<!--
+  Sendable prospect invite. Personalise with URL params:
+    ?to=Riya %26 Arjun      prospect's name(s)  (use %26 for "&")
+    &exp=2026-12-31         optional: preview expires after this date
+    &d=2027-02-14           optional: sample wedding date (default: 90 days from today)
+-->
+<style>
+  :root {
+    --ink: #3b2f2a; --rose: #c96f6f; --gold: #b8892a; --paper: #fffdf7; --cream: #faf5ea; --line: #d6cbb8;
+    --hand: "Caveat", cursive; --serif: "Playfair Display", serif; --body: "Cormorant Garamond", serif; --sans: "Montserrat", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    color: var(--ink); font-family: var(--sans); overflow-x: hidden;
+    background-color: #e9dcc6;
+    background-image: radial-gradient(rgba(120,90,60,.08) 1px, transparent 1px), radial-gradient(rgba(120,90,60,.06) 1px, transparent 1px);
+    background-size: 18px 18px, 29px 29px;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+  .hand { font-family: var(--hand); }
+  .serif { font-family: var(--serif); }
+  .body { font-family: var(--body); }
+  .label { font-size: 11px; text-transform: uppercase; letter-spacing: .3em; color: #8a7f74; }
+  .center { text-align: center; }
+
+  main { padding: 64px 16px 240px; display: grid; gap: 56px; }
+
+  /* pages stick onto the book as they scroll in */
+  .page {
+    position: relative; width: 100%; max-width: 440px; margin: 0 auto; padding: 24px;
+    background: var(--paper); border-radius: 2px; box-shadow: 0 8px 30px rgba(60,40,20,.18);
+    opacity: 0; transform: translateY(40px) rotate(calc(var(--r, 0deg) * 3)) scale(1.04);
+    transition: opacity .6s ease, transform .8s cubic-bezier(.2,.9,.3,1.25);
+  }
+  .page.in { opacity: 1; transform: rotate(var(--r, 0deg)); }
+  .tape { position: absolute; top: -12px; height: 24px; width: 80px; background: rgba(233,196,106,.55); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .tape.pink { background: rgba(201,111,111,.4); }
+  .note { font-family: var(--hand); font-size: 22px; line-height: 1.15; color: var(--rose); margin-top: 18px; }
+  .pill { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 12px; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 12px; transition: .2s; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chip.gold[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); }
+
+  /* cover */
+  #cover {
+    position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 24px;
+    background: linear-gradient(135deg, #b89a74, #9c7c57);
+    transition: transform .9s cubic-bezier(.7,0,.3,1);
+  }
+  #cover.gone { transform: translateY(-110%) rotate(-8deg); }
+  .card { position: relative; background: var(--paper); padding: 40px 28px; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,.3); transform: rotate(-2deg); width: 100%; max-width: 320px; }
+  #toName { font-size: clamp(30px, 9vw, 40px); line-height: 1.15; margin: 8px 0; overflow-wrap: anywhere; }
+  .seal { animation: pulse 1.8s infinite; }
+  .seal img { display: block; width: 190px; max-width: 60vw; height: auto; filter: drop-shadow(0 8px 14px rgba(0,0,0,.35)); }
+  @keyframes pulse { 50% { transform: scale(1.07); } }
+
+  /* guest pass */
+  .pass { margin-top: 20px; padding: 16px; border: 2px dashed #cfc3ae; border-radius: 6px; background: var(--cream); }
+  .pass-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .badge { background: var(--gold); color: #fff; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  #events { list-style: none; margin-top: 12px; display: grid; gap: 6px; font-size: 14px; }
+  #events li.no { opacity: .35; text-decoration: line-through; }
+  #dear { font-size: 46px; line-height: 1; margin-top: 4px; transition: opacity .25s; }
+
+  /* event ticket */
+  .ticket { padding: 0; }
+  .ticket .top { padding: 24px; text-align: center; border-bottom: 2px dashed var(--line); }
+  .ticket .bottom { padding: 24px; display: grid; gap: 20px; }
+  .count { display: inline-flex; align-items: baseline; gap: 8px; margin-top: 16px; padding: 8px 16px; border-radius: 8px; background: var(--cream); }
+  .swatches { display: flex; gap: 8px; margin-top: 8px; }
+  .swatches span { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+
+  /* polaroids */
+  .polas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; }
+  .pola { position: relative; background: #fff; padding: 8px 8px 32px; box-shadow: 0 4px 10px rgba(0,0,0,.15); }
+  .pola .tape { left: 50%; margin-left: -30px; width: 60px; }
+  .pola div { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 10px; color: rgba(255,255,255,.9); padding: 4px; }
+  .pola p { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-family: var(--hand); font-size: 18px; }
+
+  /* rsvp */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .opt { border: 1px solid var(--line); border-radius: 12px; padding: 12px 6px; font-size: 14px; transition: .2s; }
+  .opt[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .step { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); }
+  .cta { width: 100%; padding: 14px; border-radius: 12px; color: #fff; font-weight: 600; font-size: 14px; background: var(--rose); }
+  .stamp {
+    margin: 24px auto 0; width: fit-content; padding: 12px 22px; border: 4px solid var(--rose); border-radius: 6px; color: var(--rose);
+    font-family: var(--serif); font-size: 22px; text-transform: uppercase; letter-spacing: .12em; text-align: center;
+    animation: stamp .5s cubic-bezier(.3,1.6,.5,1) forwards;
+  }
+  @keyframes stamp { from { transform: scale(2) rotate(-25deg); opacity: 0; } to { transform: scale(1) rotate(-8deg); opacity: 1; } }
+
+  /* dashboard */
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .stat { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .stat b { display: block; font-family: var(--serif); font-size: 30px; font-weight: 400; }
+  .stat span { font-size: 11px; text-transform: uppercase; letter-spacing: .15em; color: #8a7f74; }
+  .pop { animation: pop .5s ease; }
+  @keyframes pop { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+
+  /* sticky bar */
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 0 12px max(12px, env(safe-area-inset-bottom)); }
+  #bar .inner { max-width: 440px; margin: 0 auto; background: rgba(255,255,255,.96); backdrop-filter: blur(8px); border: 1px solid #e8e0d8; border-radius: 16px; padding: 12px; box-shadow: 0 -4px 30px rgba(0,0,0,.15); }
+  #bar .meta { font-size: 12px; color: #78716c; text-align: center; }
+  .btns { display: flex; gap: 8px; margin-top: 10px; }
+  .btns button { padding: 11px 6px; border-radius: 12px; font-size: 14px; }
+  .ghost { flex: 1; border: 1px solid #e8e0d8 !important; }
+  .gold-btn { flex: 1.4; background: var(--gold) !important; color: #fff; font-weight: 600; }
+  #toast { font-size: 12px; color: #78716c; text-align: center; margin-top: 6px; min-height: 0; }
+
+  #expired { position: fixed; inset: 0; z-index: 60; background: #fdfbf7; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .page { opacity: 1; transform: rotate(var(--r, 0deg)); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Cover ───────────────────────────────────────────────────────── -->
+<div id="cover">
+  <div class="card">
+    <span class="tape" style="left:16px;transform:rotate(-8deg)"></span>
+    <span class="tape pink" style="right:16px;transform:rotate(8deg)"></span>
+    <p class="hand" style="font-size:24px;color:var(--rose)">an invitation for</p>
+    <h1 id="toName" class="serif">you</h1>
+    <p class="label" style="margin-top:14px">from <span class="hand" style="font-size:24px;letter-spacing:0;text-transform:none;color:var(--gold)">Yours Truly</span></p>
+  </div>
+  <button class="seal" id="openBtn" aria-label="Open your invitation"><img src="logo.png" alt="Yours Truly"></button>
+  <p class="hand" style="font-size:24px;color:rgba(255,255,255,.92)">tap the seal to open ✿</p>
+</div>
+
+<main>
+  <!-- ── 1. Letter from Yours Truly ─────────────────────────────────── -->
+  <section class="page" style="--r:-1deg">
+    <span class="tape" style="left:50%;margin-left:-40px;transform:rotate(3deg)"></span>
+    <p class="label">dear</p>
+    <h2 class="hand" style="font-size:44px;line-height:1.05;margin-top:4px;overflow-wrap:anywhere"><span class="to-name">you</span>,</h2>
+    <p class="body" style="font-size:19px;line-height:1.4;margin-top:12px">
+      a little birdie told us there&rsquo;s a wedding coming up 💛
+      So we made you this scrapbook, a sneak peek of what your guests will feel the moment they open <em>your</em> invite.
+    </p>
+    <p class="body" style="font-size:19px;line-height:1.4;margin-top:10px">Flip through, and tap everything. It all works.</p>
+    <p class="note" style="text-align:right;transform:rotate(-3deg)">with love, Yours Truly ✿</p>
+  </section>
+
+  <!-- ── 2. Guest pass: names, seats, event masking ─────────────────── -->
+  <section class="page" style="--r:1deg">
+    <span class="tape pink" style="left:24px;transform:rotate(-6deg)"></span>
+    <p class="label">dear</p>
+    <h2 id="dear" class="hand">The Sharma Family,</h2>
+    <p class="body" style="font-size:18px;line-height:1.35;margin-top:10px">with the blessings of our families, we&rsquo;d love for you to be part of our forever.</p>
+    <div class="pass">
+      <div class="pass-top"><span class="label" style="letter-spacing:.25em;font-size:10px">guest pass</span><span class="badge" id="seats">4 seats reserved</span></div>
+      <ul id="events"></ul>
+    </div>
+    <div id="guests" role="group" aria-label="Preview as a different guest" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px"></div>
+    <p class="note" style="transform:rotate(-2deg)">&uarr; tap a guest! each one gets their own name, seat count &amp; only the events they&rsquo;re invited to 🤫</p>
+  </section>
+
+  <!-- ── 3. The one event, with everything ──────────────────────────── -->
+  <section class="page ticket" style="--r:-1.2deg">
+    <span class="tape pink" style="left:24px;transform:rotate(-6deg)"></span>
+    <span class="tape" style="right:24px;transform:rotate(6deg)"></span>
+    <div class="top">
+      <p class="label">the main event</p>
+      <h2 class="serif" style="font-size:38px;font-weight:400;margin-top:4px">The Wedding</h2>
+      <p class="body" id="dateLong" style="font-size:21px;margin-top:6px"></p>
+      <p style="font-size:14px;color:#6b625a;margin-top:4px">Pheras at 7:00 PM · Dinner to follow</p>
+      <div class="count"><span class="serif" id="days" style="font-size:38px;color:var(--rose)"></span><span class="hand" style="font-size:24px">days to go!</span></div>
+    </div>
+    <div class="bottom">
+      <div>
+        <p class="label" style="font-size:10px;letter-spacing:.25em">where</p>
+        <p class="body" style="font-size:21px">The Grand Palace, Udaipur</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+          <a class="pill" target="_blank" rel="noopener" href="https://maps.google.com/?q=Udaipur">📍 Directions</a>
+          <a class="pill" target="_blank" rel="noopener" id="cal">🗓 Add to calendar</a>
+        </div>
+      </div>
+      <div>
+        <p class="label" style="font-size:10px;letter-spacing:.25em">dress code</p>
+        <p class="body" style="font-size:21px">Pastels &amp; Ivory</p>
+        <div class="swatches" aria-hidden="true">
+          <span style="background:#f6e3d4"></span><span style="background:#e8d5e9"></span><span style="background:#d8e6dc"></span><span style="background:#fdf6e3"></span><span style="background:#f3d9b1"></span>
+        </div>
+      </div>
+      <p class="note" style="margin-top:0;text-align:right;transform:rotate(2deg)">maps, calendar, dress code &amp; countdown, all in one tap ✨</p>
+    </div>
+  </section>
+
+  <!-- ── 4. Our story ───────────────────────────────────────────────── -->
+  <section class="page" style="--r:.8deg">
+    <h2 class="hand center" style="font-size:38px">how it all began&hellip;</h2>
+    <div class="polas">
+      <div class="pola" style="transform:rotate(-5deg)"><span class="tape"></span><div style="background:linear-gradient(135deg,#e7b8a3,#c98f7a)">your photo here</div><p>first hello</p></div>
+      <div class="pola" style="transform:rotate(3deg)"><span class="tape pink"></span><div style="background:linear-gradient(135deg,#b9c9b0,#8fa684)">your photo here</div><p>the yes!</p></div>
+      <div class="pola" style="transform:rotate(-2deg)"><span class="tape"></span><div style="background:linear-gradient(135deg,#c9b6d9,#9d86b3)">your photo here</div><p>forever</p></div>
+    </div>
+    <p class="note center" style="transform:rotate(-1deg);margin-top:24px">your love story, your photos, your words 💌</p>
+  </section>
+
+  <!-- ── 5. RSVP ────────────────────────────────────────────────────── -->
+  <section class="page" style="--r:-.8deg">
+    <span class="tape" style="left:50%;margin-left:-40px"></span>
+    <h2 class="serif center" style="font-size:30px;font-weight:400">Will you be there?</h2>
+    <form id="rsvp" style="display:grid;gap:16px;margin-top:20px">
+      <div class="grid2">
+        <button type="button" class="opt" data-going="1" aria-pressed="true">Joyfully accept 🥂</button>
+        <button type="button" class="opt" data-going="0" aria-pressed="false">Regretfully decline</button>
+      </div>
+      <div id="extra" style="display:grid;gap:16px">
+        <div class="row">
+          <span>How many of you? <span style="color:#a8a29e">(max 4)</span></span>
+          <span style="display:flex;align-items:center;gap:12px">
+            <button type="button" class="step" id="minus" aria-label="Fewer guests">&minus;</button>
+            <b id="seatN" aria-live="polite">2</b>
+            <button type="button" class="step" id="plus" aria-label="More guests">+</button>
+          </span>
+        </div>
+      </div>
+      <button type="submit" class="cta">Send RSVP</button>
+    </form>
+    <div id="stamp" role="status"></div>
+    <p class="note" style="transform:rotate(-2deg)">go on, try it! then peek at the next page &darr;</p>
+  </section>
+
+  <!-- ── 6. Host dashboard peek ─────────────────────────────────────── -->
+  <section class="page" style="--r:1.2deg;background:#f7f3ea">
+    <span class="tape pink" style="left:32px;transform:rotate(-10deg)"></span>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+      <h2 class="hand" style="font-size:34px;line-height:1">your guest list, live</h2>
+      <span class="label" style="font-size:10px;letter-spacing:.15em">sample</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sInvited" style="color:var(--ink)">248</b><span>invited</span></div>
+      <div class="stat"><b id="sAttending" style="color:#4f7a55">186</b><span>attending</span></div>
+      <div class="stat"><b id="sWaiting" style="color:var(--gold)">41</b><span>awaiting</span></div>
+      <div class="stat"><b id="sDeclined" style="color:var(--rose)">21</b><span>declined</span></div>
+    </div>
+    <p class="note" id="dashNote" style="transform:rotate(2deg)">every RSVP lands here instantly, no more chasing relatives on calls 📞</p>
+  </section>
+
+  <!-- ── 7. Sign-off ────────────────────────────────────────────────── -->
+  <section class="page center" style="--r:-.5deg">
+    <p class="body" style="font-size:20px;line-height:1.4">
+      <span class="to-name">you</span>, imagine this with <em>your</em> names, <em>your</em> photos, <em>your</em> story &amp; every one of your guests ✨
+    </p>
+    <p class="hand" style="font-size:30px;margin-top:18px">with love,</p>
+    <p class="serif" style="font-size:30px">Yours Truly</p>
+    <p class="label" style="margin-top:14px;letter-spacing:.2em">only a few wedding slots left this season</p>
+  </section>
+</main>
+
+<!-- ── Sticky CTA bar ─────────────────────────────────────────────── -->
+<div id="bar">
+  <div class="inner">
+    <p class="meta" id="meta">✨ made just for you</p>
+    <div class="btns">
+      <button class="ghost" id="shareBtn">Send to family 👀</button>
+      <button class="gold-btn" id="dmBtn">I want this → DM us</button>
+    </div>
+    <p id="toast" role="status"></p>
+  </div>
+</div>
+
+<div id="expired">
+  <h1 class="serif" style="font-size:30px">Hello again, <span class="to-name">you</span> 🤍</h1>
+  <p class="body" style="font-size:19px;max-width:300px">This little scrapbook has expired, but we kept it safe for you. DM us and we&rsquo;ll bring it back.</p>
+  <button class="cta" style="max-width:280px" id="dmBtn2">Bring it back on Instagram</button>
+</div>
+
+<script>
+(() => {
+  // ── EDIT ME ──────────────────────────────────────────────
+  const INSTA = "yourstruly.invites"; // your Instagram handle, without @
+  // ─────────────────────────────────────────────────────────
+
+  const $ = (s) => document.querySelector(s);
+  const p = new URLSearchParams(location.search);
+  const name = (p.get("to") || "").trim().slice(0, 40) || "lovely couple";
+  const iso = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "");
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const dayDiff = (s) => Math.round((new Date(s + "T00:00:00") - today) / 864e5);
+
+  // Name goes in via textContent only, never innerHTML (it comes from the URL).
+  $("#toName").textContent = name;
+  document.querySelectorAll(".to-name").forEach((el) => (el.textContent = name));
+  document.title = `${name}, you're invited ✨`;
+
+  // Sample wedding date: ?d= or 90 days from today, so the countdown never goes stale.
+  let wd = iso(p.get("d"));
+  if (!wd) { const t = new Date(today); t.setDate(t.getDate() + 90); wd = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; }
+  const wDate = new Date(wd + "T00:00:00");
+  $("#dateLong").textContent = wDate.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("#days").textContent = Math.max(0, dayDiff(wd));
+  const ymd = wd.replaceAll("-", "");
+  $("#cal").href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("The Wedding ✨")}&dates=${ymd}/${ymd}&location=${encodeURIComponent("The Grand Palace, Udaipur")}`;
+
+  // Expiry
+  const exp = iso(p.get("exp"));
+  const left = exp ? dayDiff(exp) : null;
+  if (left !== null && left < 0) { $("#expired").style.display = "flex"; $("#cover").remove(); $("#bar").remove(); }
+  $("#meta").textContent = left === null ? `✨ made just for ${name}` : `✨ made for ${name} · saved ${left === 0 ? "for today only" : `for ${left} more day${left === 1 ? "" : "s"}`}`;
+
+  // Cover
+  $("#openBtn").onclick = () => { $("#cover").classList.add("gone"); setTimeout(() => $("#cover")?.remove(), 1000); };
+
+  // Pages animate in on scroll
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { threshold: 0.2 });
+  document.querySelectorAll(".page").forEach((el) => io.observe(el));
+
+  // Guest pass demo
+  const ALL = ["Haldi", "Sangeet", "Wedding"];
+  const GUESTS = [
+    { name: "The Sharma Family", seats: 4, events: ["Wedding"] },
+    { name: "Nikhil", seats: 2, events: ["Sangeet", "Wedding"] },
+    { name: "Dadi & Dadu", seats: 2, events: ["Haldi", "Sangeet", "Wedding"] },
+  ];
+  const showGuest = (g) => {
+    $("#dear").style.opacity = 0;
+    setTimeout(() => { $("#dear").textContent = g.name + ","; $("#dear").style.opacity = 1; }, 180);
+    $("#seats").textContent = `${g.seats} seats reserved`;
+    $("#events").replaceChildren(...ALL.map((e) => {
+      const ok = g.events.includes(e), li = document.createElement("li");
+      li.className = ok ? "" : "no";
+      li.textContent = `${ok ? "✓" : "🔒"}  ${e}`;
+      if (!ok) li.insertAdjacentHTML("beforeend", '<span class="sr"> (hidden for this guest)</span>');
+      return li;
+    }));
+    document.querySelectorAll("#guests .chip").forEach((b) => b.setAttribute("aria-pressed", b.textContent === g.name));
+  };
+  GUESTS.forEach((g) => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = g.name; b.onclick = () => showGuest(g);
+    $("#guests").append(b);
+  });
+  showGuest(GUESTS[0]);
+
+  // RSVP demo (nothing is sent anywhere)
+  let going = true, seats = 2;
+  const press = (group, btn) => group.forEach((b) => b.setAttribute("aria-pressed", b === btn));
+  const opts = [...document.querySelectorAll(".opt")];
+  opts.forEach((b) => (b.onclick = () => { going = b.dataset.going === "1"; press(opts, b); $("#extra").style.display = going ? "grid" : "none"; }));
+  $("#minus").onclick = () => ($("#seatN").textContent = seats = Math.max(1, seats - 1));
+  $("#plus").onclick = () => ($("#seatN").textContent = seats = Math.min(4, seats + 1));
+  const bump = (id, delta) => { const el = $(id); el.textContent = +el.textContent + delta; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); };
+  $("#rsvp").onsubmit = (e) => {
+    e.preventDefault();
+    $("#rsvp").remove();
+    const s = document.createElement("div");
+    s.className = "stamp"; s.textContent = going ? `see you there! · ${seats}` : "we'll miss you";
+    $("#stamp").append(s);
+    bump("#sWaiting", -1);
+    going ? bump("#sAttending", seats) : bump("#sDeclined", 1);
+    $("#dashNote").textContent = "see? your RSVP just landed here 👆 no more chasing relatives on calls!";
+  };
+
+  // CTA bar
+  const toast = (m) => { $("#toast").textContent = m; setTimeout(() => ($("#toast").textContent = ""), 3500); };
+  // Instagram can't prefill a DM, so copy the message first, then open the chat.
+  const dm = async () => {
+    try { await navigator.clipboard.writeText(`Hi Yours Truly! 💛 I just opened my scrapbook invite (${name}) and I love it. Can we talk about our wedding invite?`); toast("Message copied, just paste it in the DM 💌"); } catch {}
+    setTimeout(() => window.open(`https://ig.me/m/${INSTA}`, "_blank", "noopener"), 600);
+  };
+  $("#dmBtn").onclick = dm;
+  $("#dmBtn2").onclick = dm;
+  $("#shareBtn").onclick = async () => {
+    const data = { title: "Look what we found for the wedding 👀", url: location.href };
+    try {
+      if (navigator.share) return await navigator.share(data);
+      await navigator.clipboard.writeText(location.href); toast("Link copied, send it to the family!");
+    } catch {}
+  };
+})();
+</script>
+</body>
+</html>
