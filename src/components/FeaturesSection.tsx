@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  User, Users, Music, Filter, Link, Sparkles,
+  User, Users, Filter, Link, CalendarCheck, Shirt,
   CheckCircle2, Play, Pause
 } from "lucide-react";
 import FeatureCard from "./FeatureCard";
@@ -227,15 +227,15 @@ const featureConfigs = [
     renderDemo: () => <UniqueLinkDemo />,
   },
   {
-    icon: Music,
-    title: "Custom Music & Animations",
-    description: "Your chosen track plays on open, with petals falling or lights glowing — paper can't do that.",
+    icon: CalendarCheck,
+    title: "One-Tap RSVP",
+    description: "Guests accept or decline in a tap, and every response lands in your live dashboard — no more chasing relatives on calls.",
     palette: BRAND.rose,
   },
   {
-    icon: Sparkles,
-    title: "Zero-Stress Setup",
-    description: "Send us your list and photos; we handle the coding and personalization. You just forward links.",
+    icon: Shirt,
+    title: "Dress Code for Every Event",
+    description: "Show the theme and colour palette for each function, so everyone turns up looking picture-perfect.",
     palette: BRAND.amber,
   },
 ];

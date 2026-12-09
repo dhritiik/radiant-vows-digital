@@ -14,6 +14,7 @@
 <!--
   Sendable prospect invite. Personalise with URL params:
     ?to=Riya %26 Arjun      prospect's name(s)  (use %26 for "&")
+                            leave it out and the cover asks them for their name instead
     &exp=2026-12-31         optional: preview expires after this date
     &d=2027-02-14           optional: sample wedding date (default: 90 days from today)
 -->
@@ -68,6 +69,9 @@
   .card { position: relative; background: var(--paper); padding: 22px 24px; text-align: center; box-shadow: 0 18px 40px rgba(0,0,0,.28); transform: rotate(-2deg); width: 100%; max-width: 300px; transition: opacity .5s, transform .5s; }
   #toName { font-size: clamp(28px, 8vw, 38px); line-height: 1.15; margin-top: 4px; overflow-wrap: anywhere; }
   .cover-hint { font-size: 24px; color: rgba(255,255,255,.92); transition: opacity .4s; }
+  #nameIn { width: 100%; margin-top: 8px; padding: 4px; border: 0; border-bottom: 2px dashed var(--line); background: transparent; text-align: center; font-family: var(--serif); font-size: 26px; color: var(--ink); }
+  #nameIn:focus { outline: none; border-bottom-color: var(--gold); }
+  #nameIn::placeholder { color: #c4b8a6; }
   #cover.cracked .cover-hint, #cover.open .card { opacity: 0; transform: translateY(-20px) rotate(-2deg); }
 
   /* envelope: seal cracks → flap opens → letter slides out */
@@ -111,12 +115,6 @@
   #codeTxt { font-family: var(--serif); font-size: 30px; letter-spacing: .08em; margin: 4px 0; }
   [hidden] { display: none !important; }
 
-  /* DM helper sheet */
-  #dmSheet { position: fixed; inset: 0; z-index: 80; background: rgba(30,20,15,.45); display: flex; align-items: flex-end; }
-  .sheet { width: 100%; max-width: 440px; margin: 0 auto; background: var(--paper); border-radius: 20px 20px 0 0; padding: 22px 20px max(20px, env(safe-area-inset-bottom)); animation: up .35s ease; }
-  @keyframes up { from { transform: translateY(100%); } }
-  .bubble { margin: 12px 0; padding: 12px 14px; border-radius: 16px 16px 4px 16px; background: linear-gradient(135deg, #a33bc2, #e1306c); color: #fff; font-size: 14px; line-height: 1.4; user-select: text; -webkit-user-select: text; }
-  .steps { margin: 4px 0 16px 20px; font-size: 14px; line-height: 1.8; }
 
   /* optional WhatsApp capture */
   .wa { margin-top: 22px; padding: 16px; border-radius: 12px; background: var(--cream); border: 1px dashed var(--line); }
@@ -197,6 +195,7 @@
     <span class="tape pink" style="right:16px;transform:rotate(8deg)"></span>
     <p class="hand" style="font-size:24px;color:var(--rose)">an invitation for</p>
     <h1 id="toName" class="serif">you</h1>
+    <input id="nameIn" hidden maxlength="40" autocomplete="name" enterkeyhint="go" placeholder="your name(s)" aria-label="Your name, or both your names">
   </div>
   <div class="env">
     <div class="env-back"></div>
@@ -406,32 +405,6 @@
   </div>
 </div>
 
-<div id="dmSheet" hidden role="dialog" aria-modal="true" aria-labelledby="dmTitle">
-  <div class="sheet">
-    <p id="dmTitle" class="serif" style="font-size:22px">Your message is ready 💌</p>
-    <p class="bubble" id="dmMsg"></p>
-    <p id="dmCopied" style="font-size:13px;color:#4f7a55;font-weight:600"></p>
-    <!-- Opened from an Instagram DM: the page runs in Instagram's own browser, and
-         closing it lands them straight back in our chat. -->
-    <ol class="steps" id="stepsInsta" hidden>
-      <li>Tap <b>✕</b> at the top to close this page</li>
-      <li>You&rsquo;re back in our chat &rarr; tap the box &rarr; <b>Paste</b></li>
-      <li>Hit <b>Send</b> ✨</li>
-    </ol>
-    <ol class="steps" id="stepsWeb">
-      <li>Tap <b>Open Instagram</b></li>
-      <li>Tap the message box &rarr; <b>Paste</b></li>
-      <li>Hit <b>Send</b> ✨</li>
-    </ol>
-    <!-- same-tab link: iOS/Android only hand ig.me links to the Instagram app on a direct tap -->
-    <a class="cta" id="dmGo" style="background:var(--gold)">Open Instagram &rarr;</a>
-    <p style="font-size:12px;color:#8a7f74;text-align:center;margin-top:10px">
-      Chat didn&rsquo;t open? Find us on Instagram: <a id="dmProfile" style="text-decoration:underline;font-weight:600"></a>
-    </p>
-    <button class="chip" id="dmClose" style="display:block;margin:10px auto 0">Not now</button>
-  </div>
-</div>
-
 <div id="expired">
   <h1 class="serif" style="font-size:30px">Hello again, <span class="to-name">you</span> 🤍</h1>
   <p class="body" style="font-size:19px;max-width:300px">This little scrapbook has expired, but we kept it safe for you. DM us and we&rsquo;ll bring it back.</p>
@@ -448,18 +421,39 @@
   // Leads go to Firestore `leads` (see yours_truly/firestore.rules), viewable in dashboard → Leads.
   // Public web config, same values the yours_truly app ships to every browser.
   const FB = { project: "yourstruly-57a70", key: "AIzaSyD_-xy0xt2nF2gAiEomYLsE3BbZYINr48o" };
-  const saveLead = async (data) => {
-    const fields = { created_at: { timestampValue: new Date().toISOString() } };
-    for (const [k, v] of Object.entries(data)) if (v) fields[k] = { stringValue: String(v) };
-    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents/leads?key=${FB.key}`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields }), keepalive: true,
+  // One lead doc per prospect: its id is remembered in this browser (per name), and each
+  // action merges its fields in via PATCH + updateMask, so DM / reminder / WhatsApp
+  // all land on the same lead.
+  const store = {
+    get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+  };
+  // Saves run one at a time, so two quick taps can't both create a new lead.
+  let leadQueue = Promise.resolve();
+  const saveLead = (strings, stamp) => (leadQueue = leadQueue.catch(() => {}).then(() => writeLead(strings, stamp)));
+  const writeLead = async (strings, stamp) => {
+    const key = "yt-lead-" + name.toLowerCase();
+    let id = store.get(key);
+    const isNew = !id;
+    if (isNew) id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+    const now = new Date().toISOString();
+    const fields = { name: { stringValue: name }, updated_at: { timestampValue: now }, [stamp]: { timestampValue: now } };
+    if (isNew) fields.created_at = { timestampValue: now };
+    if (gotCode) fields.code = { stringValue: code };
+    for (const [k, v] of Object.entries(strings)) if (v) fields[k] = { stringValue: String(v) };
+    const mask = Object.keys(fields).map((f) => "updateMask.fieldPaths=" + f).join("&");
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents/leads/${id}?key=${FB.key}&${mask}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields }), keepalive: true,
     });
     if (!r.ok) throw new Error("lead save failed: " + r.status);
+    if (isNew) store.set(key, id);
   };
 
   const $ = (s) => document.querySelector(s);
   const p = new URLSearchParams(location.search);
-  const name = (p.get("to") || "").trim().slice(0, 40) || "lovely couple";
+  const fromUrl = (p.get("to") || "").trim().slice(0, 40);
+  let name = fromUrl || "lovely couple";
+  const askName = !fromUrl; // generic link: they type their name on the cover
   const iso = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "");
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const dayDiff = (s) => Math.round((new Date(s + "T00:00:00") - today) / 864e5);
@@ -482,7 +476,24 @@
   const exp = iso(p.get("exp"));
   const left = exp ? dayDiff(exp) : null;
   if (left !== null && left < 0) { document.documentElement.classList.remove("locked"); $("#expired").style.display = "flex"; $("#cover").remove(); $("#bar").remove(); }
-  $("#meta").textContent = left === null ? `✨ made just for ${name}` : `✨ made for ${name} · saved ${left === 0 ? "for today only" : `for ${left} more day${left === 1 ? "" : "s"}`}`;
+  const setMeta = () => ($("#meta").textContent = left === null ? `✨ made just for ${name}` : `✨ made for ${name} · saved ${left === 0 ? "for today only" : `for ${left} more day${left === 1 ? "" : "s"}`}`);
+  setMeta();
+
+  // Name typed on the cover (generic link without ?to=)
+  const setName = (n) => {
+    name = n;
+    $("#toName").textContent = n;
+    document.querySelectorAll(".to-name").forEach((el) => (el.textContent = n));
+    document.title = `${n}, you're invited ✨`;
+    setMeta();
+    code = codeFor(n);
+  };
+  if (askName) {
+    $("#toName").hidden = true;
+    $("#nameIn").hidden = false;
+    $(".cover-hint").textContent = "write your name(s), then tap the seal ✿";
+    $("#nameIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("#openBtn").click(); } };
+  }
 
   // Confetti burst from an element (skipped for reduced-motion users)
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -506,6 +517,12 @@
   $("#openBtn").onclick = () => {
     const c = $("#cover");
     if (c.classList.contains("cracked")) return;
+    if (askName) {
+      const input = $("#nameIn"), typed = input.value.trim().slice(0, 40);
+      if (!typed) { input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.focus(); return; }
+      input.blur();
+      setName(typed);
+    }
     c.classList.add("cracked");
     burst($("#openBtn"));
     setTimeout(() => c.classList.add("open"), 450);
@@ -619,27 +636,14 @@
   const toast = (m) => { $("#toast").textContent = m; setTimeout(() => ($("#toast").textContent = ""), 3500); };
   // Instagram can't prefill a DM, so copy the message first, then open the chat.
   let gotCode = false;
-  const code = "YT-" + (name.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 4) || "LOVE") + DISCOUNT.replace(/\D/g, "");
-  // Instagram links can't prefill DM text, so: copy it, show it, then a real link opens the chat.
-  $("#dmGo").href = `https://ig.me/m/${INSTA}`;
-  $("#dmProfile").href = `https://www.instagram.com/${INSTA}/`;
-  $("#dmProfile").textContent = "@" + INSTA;
-  if (/Instagram/i.test(navigator.userAgent)) {
-    $("#stepsInsta").hidden = false; $("#stepsWeb").hidden = true; $("#dmGo").hidden = true;
-  }
-  const closeSheet = () => ($("#dmSheet").hidden = true);
-  $("#dmClose").onclick = closeSheet;
-  $("#dmGo").addEventListener("click", () => setTimeout(closeSheet, 500));
-  $("#dmSheet").onclick = (e) => e.target.id === "dmSheet" && closeSheet();
-  document.addEventListener("keydown", (e) => e.key === "Escape" && closeSheet());
+  function codeFor(n) { return "YT-" + (n.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 4) || "LOVE") + DISCOUNT.replace(/\D/g, ""); }
+  let code = codeFor(name);
   const dm = async () => {
     const gift = gotCode ? ` I unlocked code ${code} 🎁` : "";
     const msg = `Hi Yours Truly! 💛 I just opened my scrapbook invite (${name}) and I love it.${gift} Can we book a quick chat about our wedding invite?`;
-    $("#dmMsg").textContent = msg;
-    $("#dmSheet").hidden = false;
-    $("#dmGo").focus();
-    try { await navigator.clipboard.writeText(msg); $("#dmCopied").textContent = "✓ Copied to your clipboard"; }
-    catch { $("#dmCopied").textContent = "Tap & hold the message above to copy it"; }
+    saveLead({}, "dm_at").catch(console.warn);
+    try { await navigator.clipboard.writeText(msg); toast("Message copied, just paste it in the DM 💌"); } catch {}
+    setTimeout(() => window.open(`https://ig.me/m/${INSTA}`, "_blank", "noopener"), 600);
   };
   $("#dmBtn").onclick = dm;
   $("#dmBtn2").onclick = dm;
@@ -650,7 +654,7 @@
   const tm = new Date(today); tm.setDate(tm.getDate() + 1);
   const ymdT = (h, m) => `${tm.getFullYear()}${pad(tm.getMonth() + 1)}${pad(tm.getDate())}T${pad(h)}${pad(m)}00`;
   // Tell us they asked for a reminder, so we can DM them tomorrow.
-  $("#remind").addEventListener("click", () => saveLead({ action: "remind", name, code: gotCode ? code : "" }).catch(console.warn));
+  $("#remind").addEventListener("click", () => saveLead({}, "remind_at").catch(console.warn));
 
   // Optional WhatsApp number
   $("#waForm").onsubmit = async (e) => {
@@ -659,7 +663,7 @@
     if (!/^\+?\d{8,15}$/.test(num)) { $("#waMsg").textContent = "Please enter a valid WhatsApp number 🙏"; return; }
     $("#waBtn").disabled = true; $("#waMsg").textContent = "";
     try {
-      await saveLead({ action: "whatsapp", name, whatsapp: num, code: gotCode ? code : "" });
+      await saveLead({ whatsapp: num }, "whatsapp_at");
       $("#waForm").innerHTML = '<p class="hand" style="font-size:26px;color:#128c4b">Got it! We&rsquo;ll WhatsApp you soon 💛</p>';
       burst($("#waForm"));
     } catch (err) {
