@@ -14,9 +14,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ['Playfair Display', 'serif'],
-        body: ['Cormorant Garamond', 'serif'],
-        sans: ['Montserrat', 'sans-serif'],
+        display: ['Rozha One', 'serif'],
+        body: ['Anek Latin', 'sans-serif'],
+        sans: ['Anek Latin', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",

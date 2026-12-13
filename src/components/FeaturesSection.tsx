@@ -1,313 +1,175 @@
-"use client";
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  User, Users, Filter, Link, CalendarCheck, Shirt,
-  CheckCircle2, Play, Pause
-} from "lucide-react";
-import FeatureCard from "./FeatureCard";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { MapPin, Music2 } from "lucide-react";
+import { usePlayInView } from "@/hooks/use-play-in-view";
+import { designs, remote } from "@/data/designs";
+import DressCode from "./DressCode";
+import Words from "./Words";
 
-/* ─── Brand palette: 3 warm tones only ─────────────────────────────────────
-   All accent colors stay within the brand's red / rose / amber family.
-   No more competing blues, greens, or purples. */
-const BRAND = {
-  crimson: { h: "hsl(0, 78%, 50%)",   bg: "hsl(0, 78%, 50% / 0.07)",   border: "hsl(0, 78%, 50% / 0.18)" },
-  rose:    { h: "hsl(347, 70%, 56%)", bg: "hsl(347, 70%, 56% / 0.07)", border: "hsl(347, 70%, 56% / 0.18)" },
-  amber:   { h: "hsl(38, 65%, 48%)",  bg: "hsl(38, 65%, 48% / 0.07)",  border: "hsl(38, 65%, 48% / 0.18)" },
-};
-
-/* ─── Live Demo: guest name cycles ─── */
-const GUEST_NAMES = [
-  "Smt. Anita R. Shah",
-  "Shri Ramesh K. Patel",
-  "Priya & Rahul Mehta",
-  "Mrs. Ananya Sharma",
+const STORY = [
+  { date: "June 2021", line: "A delayed train and a shared umbrella", art: "lotus-lake" },
+  { date: "March 2022", line: "The first Holi together", art: "rajwada" },
+  { date: "December 2023", line: "Asked at sunrise", art: "haveli-gate" },
 ];
 
-const EVENTS = ["Birthday", "Anniversary", "Wedding", "Gala"];
+const PHONE = "(max-width: 40rem) and (prefers-reduced-motion: no-preference)";
 
-const EVENT_CHIPS: Record<string, { color: string; bg: string }> = {
-  Birthday:    { color: "hsl(347, 70%, 56%)", bg: "hsl(347, 70%, 56% / 0.12)" },
-  Anniversary: { color: "hsl(0, 78%, 50%)",   bg: "hsl(0, 78%, 50% / 0.10)"  },
-  Wedding:     { color: "hsl(38, 65%, 46%)",  bg: "hsl(38, 65%, 46% / 0.12)" },
-  Gala:        { color: "hsl(347, 55%, 52%)", bg: "hsl(347, 55%, 52% / 0.10)" },
-};
+function Tile({ title, text, className = "", at, children }: { title: string; text: string; className?: string; at: number; children: ReactNode }) {
+  const [phone] = useState(() => window.matchMedia(PHONE).matches);
+  return (
+    <li className={className} style={{ "--i": at } as CSSProperties}>
+      <motion.div className="tile" initial={phone ? false : { opacity: 0, y: 70, rotate: 1.5 }} whileInView={{ opacity: 1, y: 0, rotate: 0 }} viewport={{ once: true, margin: "0px 0px -12% 0px" }} transition={{ type: "spring", stiffness: 70, damping: 16 }}>
+        <div className="tile-art">{children}</div>
+        <h3>{title}</h3>
+        <p>{text}</p>
+      </motion.div>
+    </li>
+  );
+}
 
-/* ─── Demo: Personalization ─── */
-function LivePersonalizationDemo() {
-  const [nameIdx, setNameIdx] = useState(0);
-  const [playing, setPlaying] = useState(true);
-
+/**
+ * On phones the tiles are one pinned pile: scrolling brings each in from the right, onto the last one.
+ * A sideways swipe moves the page's scroll position, so swiping and scrolling never disagree.
+ */
+function usePile() {
+  const track = useRef<HTMLElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
-    if (!playing) return;
-    const t = setInterval(() => setNameIdx((i) => (i + 1) % GUEST_NAMES.length), 2000);
+    const box = track.current!, ul = list.current!, last = ul.children.length - 1, phone = window.matchMedia(PHONE);
+    const top = () => box.getBoundingClientRect().top + window.scrollY;
+    const step = () => (box.offsetHeight - ul.parentElement!.offsetHeight) / last;
+    const at = () => Math.max(0, Math.min(last, (window.scrollY - top()) / step()));
+    const go = (i: number, behavior: ScrollBehavior) => window.scrollTo({ top: top() + Math.max(0, Math.min(last, i)) * step(), behavior });
+
+    let queued = 0;
+    const draw = () => {
+      queued = 0;
+      if (!phone.matches) return;
+      // Each tile rests for a moment before the next one moves.
+      const p = at(), whole = Math.floor(p), t = Math.max(0, Math.min(1, (p - whole - 0.15) / 0.7));
+      ul.style.setProperty("--pos", String(whole + t * t * (3 - 2 * t)));
+    };
+    const queue = () => { queued ||= requestAnimationFrame(draw); };
+
+    let drag: { x: number; y: number; from: number; on: boolean } | null = null;
+    const down = (e: PointerEvent) => { if (phone.matches && e.pointerType !== "mouse" && e.isPrimary) drag = { x: e.clientX, y: e.clientY, from: at(), on: false }; };
+    const move = (e: PointerEvent) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      drag.on ||= Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(e.clientY - drag.y);
+      if (drag.on) go(drag.from - dx / ul.clientWidth, "instant");
+    };
+    const up = (e: PointerEvent) => {
+      if (drag?.on) {
+        const dx = e.clientX - drag.x, from = Math.round(drag.from);
+        go(Math.abs(dx) > 40 ? from - Math.sign(dx) : from, "smooth");
+      }
+      drag = null;
+    };
+    const cancel = () => { drag = null; };
+    const focus = (e: FocusEvent) => {
+      const el = e.target as HTMLElement;
+      if (phone.matches && el.matches(":focus-visible")) go([...ul.children].findIndex((li) => li.contains(el)), "instant");
+    };
+
+    draw();
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    ul.addEventListener("pointerdown", down);
+    ul.addEventListener("pointermove", move);
+    ul.addEventListener("pointerup", up);
+    ul.addEventListener("pointercancel", cancel);
+    ul.addEventListener("focusin", focus);
+    return () => {
+      cancelAnimationFrame(queued);
+      window.removeEventListener("scroll", queue); window.removeEventListener("resize", queue);
+      ul.removeEventListener("pointerdown", down); ul.removeEventListener("pointermove", move);
+      ul.removeEventListener("pointerup", up); ul.removeEventListener("pointercancel", cancel);
+      ul.removeEventListener("focusin", focus);
+    };
+  }, []);
+  return { track, list };
+}
+
+function Film() {
+  const film = usePlayInView();
+  return <><video ref={film} src={remote("haveli-gate-intro-m.mp4")} poster={designs.find((d) => d.invite === "haveli-gate")!.still} muted loop playsInline preload="none" aria-hidden tabIndex={-1} /><span className="tile-music"><Music2 size={17} />Your song plays here<i /><i /><i /></span></>;
+}
+
+function Rsvp() {
+  const [answer, setAnswer] = useState<"yes" | "no" | null>(null);
+  return (
+    <div className="rsvp">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.p key={answer ?? "ask"} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.22 }} aria-live="polite">
+          {answer === "yes" ? "See you at the sangeet, Nani ji!" : answer === "no" ? "We will miss you, Nani ji." : "Nani ji, will you be joining us?"}
+        </motion.p>
+      </AnimatePresence>
+      <div>
+        <button type="button" aria-pressed={answer === "yes"} onClick={() => setAnswer("yes")}>Joyfully accept</button>
+        <button type="button" aria-pressed={answer === "no"} onClick={() => setAnswer("no")}>Regretfully decline</button>
+      </div>
+      {answer === "yes" && <span className="petals" aria-hidden>{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ "--x": `${Math.cos(i * 2.4) * (70 + (i % 5) * 34)}px`, "--y": `${Math.sin(i * 2.4) * (60 + (i % 4) * 30) - 40}px`, "--r": `${i * 67}deg`, "--c": ["#e3b765", "#c2185b", "#f28c28", "#f6a5b5"][i % 4] } as CSSProperties} />)}</span>}
+    </div>
+  );
+}
+
+/** Counts to the next 14 February, like the sample invites. */
+function Countdown() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [playing]);
-
+  }, []);
+  const year = new Date(now).getFullYear();
+  const day = (y: number) => new Date(y, 1, 14, 18, 30).getTime();
+  const left = Math.floor(((day(year) > now ? day(year) : day(year + 1)) - now) / 1000);
+  const parts = [["days", Math.floor(left / 86400)], ["hours", Math.floor(left / 3600) % 24], ["minutes", Math.floor(left / 60) % 60], ["seconds", left % 60]] as const;
   return (
-    <div
-      className="rounded-xl overflow-hidden"
-      style={{ background: "hsl(0, 20%, 97%)", border: "1.5px solid hsl(0, 78%, 50% / 0.22)" }}
-    >
-      <div
-        className="px-3 py-2 flex items-center justify-between"
-        style={{ background: "hsl(0, 78%, 50% / 0.07)", borderBottom: "1px solid hsl(0, 78%, 50% / 0.14)" }}
-      >
-        <span className="font-sans text-xs font-semibold tracking-widest uppercase"
-          style={{ color: "hsl(0, 78%, 40%)" }}>Live Preview</span>
-        <button
-          onClick={() => setPlaying(p => !p)}
-          className="w-5 h-5 flex items-center justify-center rounded hover:opacity-70 transition-opacity"
-          style={{ color: "hsl(0, 78%, 42%)" }}
-        >
-          {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-        </button>
-      </div>
-      <div className="px-4 pt-3 pb-4">
-        <p className="font-sans text-xs mb-1" style={{ color: "hsl(25, 20%, 52%)" }}>Welcome,</p>
-        <AnimatePresence mode="wait">
-          <motion.p
-            key={nameIdx}
-            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.35 }}
-            className="font-display text-sm font-bold"
-            style={{ color: "hsl(0, 75%, 44%)" }}
-          >
-            {GUEST_NAMES[nameIdx]}
-          </motion.p>
-        </AnimatePresence>
-        <p className="font-sans text-xs mt-1" style={{ color: "hsl(25, 15%, 56%)" }}>
-          Your personalised invitation awaits ✨
-        </p>
-      </div>
-    </div>
-  );
-}
-
-/* ─── Demo: Event Filter ─── */
-function EventFilterDemo() {
-  const [selected, setSelected] = useState<string[]>(["Wedding", "Gala"]);
-  const toggle = (ev: string) =>
-    setSelected(s => s.includes(ev) ? s.filter(e => e !== ev) : [...s, ev]);
-
-  return (
-    <div>
-      <p
-        className="font-sans text-xs font-semibold uppercase tracking-widest mb-2.5"
-        style={{ color: "hsl(347, 50%, 44%)" }}
-      >
-        Guest sees only:
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {EVENTS.map(ev => {
-          const active = selected.includes(ev);
-          const chip = EVENT_CHIPS[ev];
-          return (
-            <button
-              key={ev}
-              onClick={() => toggle(ev)}
-              className="font-sans text-xs px-3 py-1 rounded-full font-medium transition-all duration-200"
-              style={{
-                background: active ? chip.bg : "hsl(25, 12%, 94%)",
-                border: `1.5px solid ${active ? chip.color : "hsl(25, 8%, 84%)"}`,
-                color: active ? chip.color : "hsl(25, 8%, 58%)",
-              }}
-            >
-              {ev}
-            </button>
-          );
-        })}
-      </div>
-      <p className="font-sans text-xs mt-2" style={{ color: "hsl(25, 12%, 56%)" }}>
-        {selected.length === 0 ? "Tap to show events" : `${selected.length} of ${EVENTS.length} events shown`}
-      </p>
-    </div>
-  );
-}
-
-/* ─── Demo: Guest Counts ─── */
-function GuestCountDemo() {
-  const rows = [
-    { name: "Smt. Anita Shah", count: "Family", event: "Wedding", ci: 2 },
-    { name: "Shri Ramesh Patel", count: "2",      event: "Gala",    ci: 3 },
-    { name: "Ms. Priya Mehta", count: "1",     event: "Anniv.",  ci: 1 },
-  ];
-  const cols = Object.values(EVENT_CHIPS);
-  return (
-    <div className="space-y-2">
-      {rows.map((r, i) => (
-        <motion.div
-          key={r.name}
-          initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: i * 0.1 + 0.3 }}
-          className="flex items-center justify-between rounded-lg px-3 py-1.5"
-          style={{ background: cols[r.ci].bg, border: `1px solid ${cols[r.ci].color}44` }}
-        >
-          <span className="font-sans text-xs font-medium truncate max-w-[100px]"
-            style={{ color: "hsl(25, 30%, 20%)" }}>{r.name}</span>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <span
-              className="font-sans text-xs font-bold px-2 py-0.5 rounded-full"
-              style={{ background: cols[r.ci].color + "22", color: cols[r.ci].color }}
-            >
-              {r.count}
-            </span>
-            <span className="font-sans text-xs" style={{ color: "hsl(25, 15%, 52%)" }}>{r.event}</span>
-          </div>
-        </motion.div>
+    <div className="count" style={{ backgroundImage: `url(${remote("royal-baraat-night-d.webp")})` }}>
+      {parts.map(([unit, n]) => (
+        <span key={unit}>
+          <b><AnimatePresence mode="popLayout" initial={false}><motion.i key={n} initial={{ y: "60%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "-60%", opacity: 0 }} transition={{ duration: 0.3 }}>{n}</motion.i></AnimatePresence></b>
+          {unit}
+        </span>
       ))}
     </div>
   );
 }
 
-/* ─── Demo: Unique Link ─── */
-function UniqueLinkDemo() {
-  const [copied, setCopied] = useState(false);
-  const handleCopy = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };
-
+function Story() {
+  const [top, setTop] = useState(0);
   return (
-    <div
-      className="flex items-center gap-2 rounded-xl px-3 py-2.5 cursor-pointer group/link"
-      onClick={handleCopy}
-      style={{ background: "hsl(38, 50%, 96%)", border: "1.5px solid hsl(38, 65%, 48% / 0.30)" }}
-    >
-      <Link className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "hsl(38, 65%, 42%)" }} />
-      <span
-        className="font-sans text-xs flex-1 truncate font-medium"
-        style={{ color: "hsl(38, 40%, 34%)" }}
-      >
-        invite.io/?name=Guest&events=customized
-      </span>
-      <AnimatePresence mode="wait">
-        {copied
-          ? <motion.span key="ok" initial={{ scale: 0 }} animate={{ scale: 1 }}>
-              <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "hsl(38, 65%, 42%)" }} />
-            </motion.span>
-          : <motion.span
-              key="tap"
-              className="font-sans text-[10px] font-semibold opacity-50 group-hover/link:opacity-100 flex-shrink-0 transition-opacity"
-              style={{ color: "hsl(38, 65%, 42%)" }}
-            >
-              copy
-            </motion.span>
-        }
-      </AnimatePresence>
-    </div>
+    <button type="button" className="story" onClick={() => setTop((top + 1) % STORY.length)} aria-label="Show the next story card">
+      {STORY.map((card, i) => {
+        const place = (i - top + STORY.length) % STORY.length;
+        return (
+          <motion.span key={card.date} animate={{ x: place * 26, y: place * -10, rotate: place * 7 - 5, scale: 1 - place * 0.06 }} style={{ zIndex: 3 - place }} transition={{ type: "spring", stiffness: 170, damping: 17 }}>
+            <img src={designs.find((d) => d.invite === card.art)!.still} alt="" loading="lazy" draggable={false} />
+            <span><b>{card.date}</b>{card.line}</span>
+          </motion.span>
+        );
+      })}
+    </button>
   );
 }
 
-/* ─── Feature config ─── */
-const featureConfigs = [
-  {
-    icon: User,
-    title: "Personalized Guest Names",
-    description: "Every guest sees their own name the moment they open it — that instant 'wow' costs nothing extra.",
-    palette: BRAND.crimson,
-    renderDemo: () => <LivePersonalizationDemo />,
-  },
-  {
-    icon: Filter,
-    title: "Smart Event Filtering",
-    description: "Coworkers get the reception link; family gets everything — zero awkward conversations.",
-    palette: BRAND.rose,
-    renderDemo: () => <EventFilterDemo />,
-  },
-  {
-    icon: Users,
-    title: "Clear Guest Counts",
-    description: "Each invite quietly specifies how many seats are reserved — per event, per family.",
-    palette: BRAND.amber,
-    renderDemo: () => <GuestCountDemo />,
-  },
-  {
-    icon: Link,
-    title: "Unique Links for Everyone",
-    description: "Your spreadsheet becomes individual WhatsApp-ready links — no app, no password, no friction.",
-    palette: BRAND.crimson,
-    renderDemo: () => <UniqueLinkDemo />,
-  },
-  {
-    icon: CalendarCheck,
-    title: "One-Tap RSVP",
-    description: "Guests accept or decline in a tap, and every response lands in your live dashboard — no more chasing relatives on calls.",
-    palette: BRAND.rose,
-  },
-  {
-    icon: Shirt,
-    title: "Dress Code for Every Event",
-    description: "Show the theme and colour palette for each function, so everyone turns up looking picture-perfect.",
-    palette: BRAND.amber,
-  },
-];
-
-/* ─── Section header: 2-column asymmetric ─── */
-function SectionHeader() {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7 }} viewport={{ once: true }}
-      className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 lg:gap-16 mb-10"
-    >
-      <div>
-        <span
-          className="font-sans text-xs tracking-[0.35em] uppercase mb-3 block font-semibold"
-          style={{ color: "hsl(0, 78%, 50%)" }}
-        >
-          Why Hosts Choose Us
-        </span>
-        <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-foreground leading-tight">
-          Not Just an Invite.{" "}
-          <span style={{
-            background: "linear-gradient(135deg, hsl(0,85%,50%), hsl(347,78%,60%))",
-            WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text",
-          }}>
-            An Experience.
-          </span>
-        </h2>
-      </div>
-      <p
-        className="font-sans text-sm leading-relaxed lg:text-right lg:max-w-[260px] flex-shrink-0"
-        style={{ color: "hsl(25, 12%, 50%)" }}
-      >
-        The world's first smart invitation platform that knows your guest's name, their events, and their seat count — before they even ask.
-      </p>
-    </motion.div>
-  );
-}
-
-/* ─── Main export ─── */
 export default function FeaturesSection() {
+  const { track, list } = usePile();
   return (
-    <section id="features" className="relative py-10 sm:py-12 md:py-16 px-4 sm:px-6 overflow-hidden">
-      {/* Ambient decorations — toned down, same family */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div
-          className="absolute top-1/4 -left-20 w-72 h-72 rounded-full blur-3xl opacity-[0.04]"
-          style={{ background: "hsl(0,78%,50%)" }}
-        />
-        <div
-          className="absolute bottom-1/4 -right-20 w-72 h-72 rounded-full blur-3xl opacity-[0.04]"
-          style={{ background: "hsl(347,70%,56%)" }}
-        />
-      </div>
-
-      <div className="max-w-7xl mx-auto relative z-10">
-        <SectionHeader />
-
-        {/* Feature Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {featureConfigs.map((f, i) => (
-            <FeatureCard
-              key={f.title}
-              icon={f.icon}
-              title={f.title}
-              description={f.description}
-              index={i}
-              palette={f.palette}
-              demo={f.renderDemo ? f.renderDemo() : undefined}
-            />
-          ))}
-        </div>
+    <section ref={track} id="features" className="wrap band features">
+      <div className="features-stage">
+      <header className="head"><Words>Everything a guest needs, in one link</Words></header>
+      <ul ref={list} className="tiles">
+        <Tile at={0} className="tile-film" title="Their name, your music" text="One tap and the doors open, with your song playing and their name on the first page."><Film /></Tile>
+        <Tile at={1} title="RSVP in one tap" text="Go on, answer for Nani ji. You see who is coming and how many seats each event needs."><Rsvp /></Tile>
+        <Tile at={2} className="tile-dress" title="A dress code they can see" text="Show the actual colours for each function, so nobody has to call and ask."><DressCode /></Tile>
+        <Tile at={3} className="tile-wide" title="A countdown to the day" text="The same link keeps counting, so guests can come back any time."><Countdown /></Tile>
+        <Tile at={4} title="Your story, in your photos" text="Guests flip through it, from the first hello to the proposal. Tap the cards."><Story /></Tile>
+        <Tile at={5} className="tile-last" title="Directions that just open" text="Every venue opens in Maps, so nobody ends up at the wrong lawn.">
+          <div className="route"><svg viewBox="0 0 320 200" preserveAspectRatio="none" fill="none" aria-hidden><path className="route-road" vectorEffect="non-scaling-stroke" d="M-10 170C60 170 60 110 120 112S190 172 240 140S250 60 292 52" /><path className="route-line" vectorEffect="non-scaling-stroke" d="M-10 170C60 170 60 110 120 112S190 172 240 140S250 60 292 52" /></svg><img src={remote("royal-baraat-car.webp")} alt="" loading="lazy" /><span><MapPin size={22} />The venue</span></div>
+        </Tile>
+      </ul>
       </div>
     </section>
   );

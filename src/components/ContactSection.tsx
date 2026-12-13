@@ -1,168 +1,32 @@
-"use client";
 import { motion } from "framer-motion";
-import { Instagram, Mail, Sparkles, Send } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Instagram, Mail } from "lucide-react";
+import { EMAIL, INSTAGRAM_URL, remote } from "@/data/designs";
+import Words from "./Words";
 
-const INSTAGRAM_URL = "https://www.instagram.com/yourstruly.invites?psln=d20ydHNjMzh4YjVy&utm_source=qr";
-const EMAIL = "dhritikothari01@gmail.com";
+const rise = { initial: { opacity: 0, y: 80 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "0px 0px -12% 0px" } };
 
 export default function ContactSection() {
-  const [selectedPackage, setSelectedPackage] = useState("");
+  // Set by PricingSection when a package is chosen.
+  const pkg = sessionStorage.getItem("selectedPackage");
+  const subject = encodeURIComponent(`Digital Invite Enquiry${pkg ? ` - ${pkg} Package` : ""}`);
 
-  useEffect(() => {
-    // Get the selected package from sessionStorage
-    const pkg = sessionStorage.getItem("selectedPackage");
-    if (pkg) {
-      setSelectedPackage(pkg);
-    }
-  }, []);
-
-  const getContactMethods = () => [
-    {
-      icon: Instagram,
-      label: "Instagram",
-      value: "@yourstruly.invites",
-      subtext: "DM us anytime — see our latest invites and message us to get started",
-      href: INSTAGRAM_URL,
-      color: "#E1306C",
-      bg: "#E1306C18",
-      border: "#E1306C40",
-      cta: "Message on Instagram",
-      emoji: "📸",
-    },
-    {
-      icon: Mail,
-      label: "Email",
-      value: EMAIL,
-      subtext: "Send us your guest lists & theme photos",
-      href: `mailto:${EMAIL}?subject=Digital%20Invite%20Enquiry%20${selectedPackage ? `- ${selectedPackage}%20Package` : ""}`,
-      color: "#a0b4d4",
-      bg: "#a0b4d415",
-      border: "#a0b4d440",
-      cta: "Send Email",
-      emoji: "✉️",
-    },
-  ];
-
-  const contactMethods = getContactMethods();
   return (
-    <section
-      id="contact"
-      className="relative py-12 sm:py-16 md:py-20 px-4 sm:px-6 overflow-hidden"
-    >
-      {/* Background subtle gradient */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 40%, hsl(var(--gold) / 0.05) 0%, transparent 70%)",
-        }}
-      />
-
-      {/* Floating decorative elements removed for performance */}
-
-      <div className="max-w-5xl mx-auto relative z-10">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7 }}
-          viewport={{ once: true }}
-          className="text-center mb-14"
-        >
-          <div className="flex items-center justify-center gap-2 mb-3">
-            <Sparkles className="w-4 h-4 text-gold" />
-            <span className="font-sans text-xs tracking-[0.35em] uppercase text-gold font-semibold">
-              Get In Touch
-            </span>
-            <Sparkles className="w-4 h-4 text-gold" />
-          </div>
-          <h2 className="font-display text-4xl sm:text-5xl md:text-6xl font-bold text-foreground mb-6 leading-tight">
-            Your Guests Deserve
-            <br />
-            <span className="gold-text">Something Extraordinary</span>
-          </h2>
-          <p className="font-body text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Let us transform your event into a hundred personalized moments — one beautiful invite at a time.
-            No tech knowledge needed. Just share your details and leave the magic to us.
-          </p>
-        </motion.div>
-
-        {/* Contact cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto gap-5 sm:gap-6 mb-12">
-          {contactMethods.map((method, index) => (
-            <motion.a
-              key={method.label}
-              href={method.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: index * 0.12 }}
-              viewport={{ once: true }}
-              whileHover={{ y: -6, scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="group relative rounded-2xl p-7 flex flex-col items-start text-left overflow-hidden cursor-pointer transition-shadow duration-300"
-              style={{
-                background: "hsl(var(--card) / 0.8)",
-                border: `1.5px solid ${method.border}`,
-                backdropFilter: "blur(16px)",
-              }}
-            >
-              {/* Hover glow */}
-              <div
-                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-2xl pointer-events-none"
-                style={{ background: `radial-gradient(ellipse at 50% 0%, ${method.bg}, transparent 70%)` }}
-              />
-
-              {/* Top accent */}
-              <div
-                className="absolute top-0 left-0 right-0 h-0.5 group-hover:h-1 transition-all duration-300"
-                style={{ background: `linear-gradient(90deg, ${method.color}cc, transparent)` }}
-              />
-
-              {/* Emoji */}
-              <div className="text-2xl mb-4">{method.emoji}</div>
-
-              {/* Icon + label */}
-              <div className="flex items-center gap-2 mb-3">
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform duration-300 group-hover:scale-110"
-                  style={{ background: method.bg, border: `1px solid ${method.border}` }}
-                >
-                  <method.icon className="w-5 h-5" style={{ color: method.color }} />
-                </div>
-                <span className="font-display text-lg font-semibold text-foreground">{method.label}</span>
-              </div>
-
-              <p
-                className="font-sans text-sm font-semibold mb-1 break-all"
-                style={{ color: method.color }}
-              >
-                {method.value}
-              </p>
-              <p className="font-sans text-xs text-muted-foreground mb-5 leading-relaxed flex-1">
-                {method.subtext}
-              </p>
-
-              {/* CTA button */}
-              <div
-                className="flex items-center gap-2 font-sans text-xs font-bold px-4 py-2 rounded-full transition-all duration-200 group-hover:gap-3"
-                style={{
-                  background: method.bg,
-                  border: `1px solid ${method.border}`,
-                  color: method.color,
-                }}
-              >
-                {method.cta}
-                <Send className="w-3 h-3" />
-              </div>
-            </motion.a>
-          ))}
+    <section id="contact" className="wrap closing">
+      <motion.div {...rise} transition={{ type: "spring", stiffness: 70, damping: 16 }} className="closing-main">
+        <picture><source media="(max-width: 48rem)" srcSet={remote("royal-baraat-night-m.webp")} /><img src={remote("royal-baraat-night-d.webp")} alt="" loading="lazy" /></picture>
+        <div>
+          <Words>Tell us your date. We'll start on your invite.</Words>
+          <a className="btn btn-gold" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer"><Instagram size={19} />Message us on Instagram</a>
         </div>
-
-
-      </div>
+      </motion.div>
+      <motion.div {...rise} transition={{ type: "spring", stiffness: 70, damping: 16, delay: 0.12 }} className="closing-own">
+        <img src="/logo.webp" alt="" loading="lazy" width={640} height={352} />
+        <div>
+          <h3>Want something of your own?</h3>
+          <p>Send us your theme photos and we will shape an invite around them.</p>
+          <a className="btn" href={`mailto:${EMAIL}?subject=${subject}`}><Mail size={19} />Send an email</a>
+        </div>
+      </motion.div>
     </section>
   );
 }

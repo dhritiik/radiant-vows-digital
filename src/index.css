@@ -6,23 +6,23 @@
 
 @layer base {
   :root {
-    --background: 30 30% 96%;
-    --foreground: 25 30% 12%;
+    --background: 0 0% 100%;
+    --foreground: 339 66% 11%;
 
-    --card: 30 25% 94%;
-    --card-foreground: 25 30% 12%;
+    --card: 0 60% 98%;
+    --card-foreground: 339 66% 11%;
 
-    --popover: 30 30% 96%;
-    --popover-foreground: 25 30% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 339 66% 11%;
 
-    --primary: 0 85% 50%;
-    --primary-foreground: 30 30% 98%;
+    --primary: 343 78% 27%;
+    --primary-foreground: 0 0% 100%;
 
     --secondary: 340 30% 88%;
     --secondary-foreground: 340 40% 30%;
 
     --muted: 30 15% 90%;
-    --muted-foreground: 25 10% 45%;
+    --muted-foreground: 342 18% 38%;
 
     --accent: 340 35% 65%;
     --accent-foreground: 30 30% 98%;
@@ -30,22 +30,22 @@
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 30 20% 85%;
-    --input: 30 20% 85%;
-    --ring: 0 85% 50%;
+    --border: 352 38% 88%;
+    --input: 352 38% 88%;
+    --ring: 39 69% 64%;
 
     --radius: 0.75rem;
 
-    --gold: 0 80% 50%;
-    --gold-light: 0 75% 70%;
-    --rose: 347 80% 60%;
-    --rose-light: 347 75% 85%;
-    --cream: 35 40% 95%;
-    --warm-dark: 25 35% 18%;
+    --gold: 38 50% 48%;
+    --gold-light: 39 69% 64%;
+    --rose: 343 60% 45%;
+    --rose-light: 355 70% 92%;
+    --cream: 40 100% 95%;
+    --warm-dark: 343 49% 8%;
 
-    --font-display: 'Playfair Display', serif;
-    --font-body: 'Cormorant Garamond', serif;
-    --font-sans: 'Montserrat', sans-serif;
+    --font-display: 'Rozha One', serif;
+    --font-body: 'Anek Latin', sans-serif;
+    --font-sans: 'Anek Latin', sans-serif;
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -214,12 +214,6 @@
   will-change: transform;
 }
 
-/* ── content-visibility for below-fold sections ── */
-section:not(:first-of-type) {
-  content-visibility: auto;
-  contain-intrinsic-size: 0 600px;
-}
-
 /* ── Animations ── */
 @keyframes float {
 
@@ -328,8 +322,10 @@ section:not(:first-of-type) {
 }
 
 /* ── Smooth scroll ── */
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 /* ── Custom scrollbar ── */
