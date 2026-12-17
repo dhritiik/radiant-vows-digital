@@ -3,7 +3,7 @@ import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "fr
 import { usePlayInView } from "@/hooks/use-play-in-view";
 import { designs, remote, type Design } from "@/data/designs";
 
-const baraat = designs.find((d) => d.invite === "royal-baraat")!;
+const baraat = designs.find((d) => d.id === "rajbari")!;
 const others = designs.filter((d) => d !== baraat);
 // Five columns of three. The middle place belongs to the film.
 const columns = [0, 1, 2, 3, 4].map((c) => [0, 1, 2].map((r) => (c === 2 && r === 1 ? null : others[(c * 3 + r + (c > 2 ? -1 : 0)) % others.length])));

@@ -3,7 +3,7 @@ import { animate, motion, useMotionValue, useReducedMotion, useScroll, useSpring
 import { designs, type Design } from "@/data/designs";
 import Words from "./Words";
 
-const deck = ["wedding1", "haveli-gate", "rose-court", "wedding2", "lotus-lake", "mor-pankh", "royal-baraat"].map((id) => designs.find((d) => d.invite === id)!);
+const deck = ["epistle", "attalika", "dilruba", "zardozi", "pushkar", "mor", "rajbari"].map((id) => designs.find((d) => d.id === id)!);
 const N = deck.length;
 const GUESTS: Record<number, string> = { 1: "For Nani ji", 3: "For Kabir", 5: "For the Mehtas" };
 

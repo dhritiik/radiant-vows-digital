@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArrowDown } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { remote } from "@/data/designs";
 
@@ -15,6 +16,7 @@ const LOOKS: { event: string; theme: string; look: string; emblem: string; wall:
 /** A couple dressed for the chosen function. */
 export default function DressCode() {
   const [look, setLook] = useState(0);
+  const [tapped, setTapped] = useState(false);
   const still = useReducedMotion();
   const { theme, emblem, wall, garland, shades, trim, look: name } = LOOKS[look];
   return (
@@ -35,7 +37,8 @@ export default function DressCode() {
       {Object.values(couples).map((src) => <img key={src} className="dress-ahead" src={src} alt="" loading="lazy" />)}
       <img key={emblem} className="dress-emblem" src={remote(`invite-emblem-${emblem}.webp`)} alt="" loading="lazy" />
       <p aria-live="polite">{theme}<span aria-hidden>{shades.map((c) => <i key={c} style={{ background: c }} />)}</span></p>
-      <div className="dress-pick" role="group" aria-label="Choose a function">{LOOKS.map((l, i) => <button key={l.event} type="button" aria-pressed={i === look} onClick={() => setLook(i)}>{l.event}</button>)}</div>
+      {!tapped && <span className="dress-hint" aria-hidden>Tap to see more <ArrowDown size={16} /></span>}
+      <div className="dress-pick" role="group" aria-label="Choose a function">{LOOKS.map((l, i) => <button key={l.event} type="button" aria-pressed={i === look} onClick={() => { setLook(i); setTapped(true); }}>{l.event}</button>)}</div>
     </div>
   );
 }

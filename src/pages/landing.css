@@ -163,6 +163,11 @@
 .dress > p { position: relative; display: flex; align-items: center; gap: 0.6rem; padding: 0.25rem 0.5rem 0.25rem 1rem; border-radius: 99px; background: #fff; font: 400 clamp(0.95rem, 4.4vw, 1.2rem)/1.4 "Rozha One", serif; color: var(--ink); white-space: nowrap; }
 .dress > p span { display: flex; }
 .dress > p i { width: 1.35rem; height: 1.35rem; margin-left: -0.4rem; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #2c091526; }
+.dress-hint { position: relative; display: flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; font-weight: 500; color: #fff; text-shadow: 0 1px 6px #0006; }
+.dress-hint svg { animation: nudge 1s ease-in-out infinite; }
+@keyframes nudge { 50% { translate: 0 4px; } }
+@media (prefers-reduced-motion: reduce) { .dress-hint svg { animation: none; } }
+.seek { display: none; }
 .dress-pick { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; padding: 0.3rem; border-radius: 1.5rem; background: #fff; }
 .dress-pick button { min-height: 2.6rem; padding-inline: 0.7rem; border-radius: 99px; font-weight: 500; font-size: 0.95rem; }
 .dress-pick button[aria-pressed="true"] { background: var(--ink); color: #fff; }
@@ -198,6 +203,9 @@
   .dress-pick button { padding-inline: clamp(0.4rem, 2.4vw, 0.7rem); font-size: clamp(0.85rem, 3.7vw, 0.95rem); }
   .count { padding-inline: 0.4rem; }
   .count > span { min-width: 0; }
+  /* Dots that show the cards go on: the one on show is long and dark. */
+  .seek { display: flex; justify-content: center; gap: 0.4rem; }
+  .seek li { --near: max(var(--i) - var(--pos, 0), var(--pos, 0) - var(--i)); width: calc(0.5rem + 1rem * max(0, 1 - var(--near))); height: 0.5rem; border-radius: 99px; background: var(--wine); opacity: calc(0.25 + 0.75 * max(0, 1 - var(--near))); }
 }
 @media (max-width: 40rem) and (max-height: 700px) and (prefers-reduced-motion: no-preference) {
   .features-stage { gap: 1.1rem; }

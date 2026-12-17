@@ -7,9 +7,9 @@ import DressCode from "./DressCode";
 import Words from "./Words";
 
 const STORY = [
-  { date: "June 2021", line: "A delayed train and a shared umbrella", art: "lotus-lake" },
+  { date: "June 2021", line: "A delayed train and a shared umbrella", art: "pushkar" },
   { date: "March 2022", line: "The first Holi together", art: "rajwada" },
-  { date: "December 2023", line: "Asked at sunrise", art: "haveli-gate" },
+  { date: "December 2023", line: "Asked at sunrise", art: "attalika" },
 ];
 
 const PHONE = "(max-width: 40rem) and (prefers-reduced-motion: no-preference)";
@@ -47,7 +47,7 @@ function usePile() {
       if (!phone.matches) return;
       // Each tile rests for a moment before the next one moves.
       const p = at(), whole = Math.floor(p), t = Math.max(0, Math.min(1, (p - whole - 0.15) / 0.7));
-      ul.style.setProperty("--pos", String(whole + t * t * (3 - 2 * t)));
+      ul.parentElement!.style.setProperty("--pos", String(whole + t * t * (3 - 2 * t)));
     };
     const queue = () => { queued ||= requestAnimationFrame(draw); };
 
@@ -93,7 +93,7 @@ function usePile() {
 
 function Film() {
   const film = usePlayInView();
-  return <><video ref={film} src={remote("haveli-gate-intro-m.mp4")} poster={designs.find((d) => d.invite === "haveli-gate")!.still} muted loop playsInline preload="none" aria-hidden tabIndex={-1} /><span className="tile-music"><Music2 size={17} />Your song plays here<i /><i /><i /></span></>;
+  return <><video ref={film} src={remote("haveli-gate-intro-m.mp4")} poster={designs.find((d) => d.id === "attalika")!.still} muted loop playsInline preload="none" aria-hidden tabIndex={-1} /><span className="tile-music"><Music2 size={17} />Your song plays here<i /><i /><i /></span></>;
 }
 
 function Rsvp() {
@@ -145,7 +145,7 @@ function Story() {
         const place = (i - top + STORY.length) % STORY.length;
         return (
           <motion.span key={card.date} animate={{ x: place * 26, y: place * -10, rotate: place * 7 - 5, scale: 1 - place * 0.06 }} style={{ zIndex: 3 - place }} transition={{ type: "spring", stiffness: 170, damping: 17 }}>
-            <img src={designs.find((d) => d.invite === card.art)!.still} alt="" loading="lazy" draggable={false} />
+            <img src={designs.find((d) => d.id === card.art)!.still} alt="" loading="lazy" draggable={false} />
             <span><b>{card.date}</b>{card.line}</span>
           </motion.span>
         );
@@ -170,6 +170,7 @@ export default function FeaturesSection() {
           <div className="route"><svg viewBox="0 0 320 200" preserveAspectRatio="none" fill="none" aria-hidden><path className="route-road" vectorEffect="non-scaling-stroke" d="M-10 170C60 170 60 110 120 112S190 172 240 140S250 60 292 52" /><path className="route-line" vectorEffect="non-scaling-stroke" d="M-10 170C60 170 60 110 120 112S190 172 240 140S250 60 292 52" /></svg><img src={remote("royal-baraat-car.webp")} alt="" loading="lazy" /><span><MapPin size={22} />The venue</span></div>
         </Tile>
       </ul>
+      <ol className="seek" aria-hidden>{Array.from({ length: 6 }, (_, i) => <li key={i} style={{ "--i": i } as CSSProperties} />)}</ol>
       </div>
     </section>
   );
